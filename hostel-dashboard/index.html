@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sanjivani Hostel Water Management</title>
+    <style>
+        :root {
+            --sidebar-bg: #1e293b; --sidebar-hover: #334155; --bg-color: #f1f5f9;
+            --card-bg: #ffffff; --primary: #3b82f6; --text-main: #334155;
+            --text-muted: #64748b; --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+            --sidebar-width: 260px;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: var(--bg-color); 
+            margin: 0; 
+            display: flex; 
+            height: 100vh; 
+            overflow: hidden; 
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar { 
+            width: var(--sidebar-width); 
+            background-color: var(--sidebar-bg); 
+            color: white; 
+            display: flex; 
+            flex-direction: column; 
+            box-shadow: 4px 0 10px rgba(0,0,0,0.1); 
+            z-index: 100; 
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-header { padding: 25px 20px; border-bottom: 1px solid var(--sidebar-hover); }
+        .sidebar-header h2 { margin: 0; font-size: 1.4rem; color: #e2e8f0; }
+        .sidebar-header p { margin: 5px 0 0 0; font-size: 0.85rem; color: #94a3b8; }
+        .menu-title { padding: 20px 20px 10px 20px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; }
+        
+        .hostel-btn { 
+            padding: 15px 20px; background: none; border: none; color: #cbd5e1; 
+            text-align: left; font-size: 1.05rem; cursor: pointer; transition: all 0.2s; 
+            border-left: 4px solid transparent; width: 100%;
+        }
+        .hostel-btn:hover { background-color: var(--sidebar-hover); }
+        .hostel-btn.active { background-color: var(--sidebar-hover); border-left: 4px solid var(--primary); color: white; font-weight: bold; }
+
+        /* --- MAIN CONTENT --- */
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; width: 100%; }
+        
+        .top-nav { 
+            background: var(--card-bg); 
+            padding: 15px 20px; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .nav-left { display: flex; align-items: center; gap: 15px; }
+        
+        /* Mobile Menu Toggle */
+        .menu-toggle {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            cursor: pointer;
+            padding: 5px;
+        }
+        .menu-toggle span { width: 25px; height: 3px; background-color: var(--text-main); border-radius: 2px; }
+
+        .top-nav h1 { margin: 0; color: var(--text-main); font-size: 1.4rem; }
+        .system-status { display: flex; align-items: center; gap: 8px; font-weight: bold; color: var(--success); font-size: 0.9rem; }
+        .pulse-dot { height: 8px; width: 8px; background-color: var(--success); border-radius: 50%; animation: pulse 2s infinite; }
+
+        .dashboard-container { padding: 20px; }
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+
+        /* --- CARDS --- */
+        .room-card { 
+            background-color: var(--card-bg); border-radius: 12px; padding: 20px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02); border-top: 5px solid var(--success); 
+            transition: transform 0.2s ease; position: relative; 
+        }
+        .room-card.alert { border-top: 5px solid var(--danger); animation: pulse-red 2s infinite; }
+        .room-card.warning { border-top: 5px solid var(--warning); }
+
+        .live-tag { position: absolute; top: -10px; right: 15px; background: var(--primary); color: white; font-size: 0.65rem; padding: 4px 8px; border-radius: 10px; font-weight: bold; }
+        
+        .room-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 15px; }
+        .room-header h2 { margin: 0; font-size: 1.4rem; color: var(--text-main); }
+        
+        .status-badge { background-color: var(--success); color: white; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: bold; }
+        .alert .status-badge { background-color: var(--danger); }
+        .warning .status-badge { background-color: var(--warning); }
+
+        .data-row { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; font-size: 0.95rem; color: var(--text-muted); }
+        .data-value { font-weight: bold; color: var(--text-main); }
+        
+        .daily-usage .data-value { color: var(--primary); font-size: 1.6rem; }
+        .weekly-usage .data-value { font-size: 1.2rem; color: #475569; }
+        .all-time-usage .data-value { font-size: 1rem; color: #94a3b8; }
+        
+        .timestamp { text-align: right; font-size: 0.75rem; color: #cbd5e1; margin-top: 15px; border-top: 1px dashed #e2e8f0; padding-top: 12px;}
+
+        /* --- MOBILE RESPONSIVENESS --- */
+        @media (max-width: 768px) {
+            .menu-toggle { display: flex; }
+            
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                transform: translateX(-100%);
+                width: 240px;
+            }
+
+            .sidebar.open { transform: translateX(0); }
+
+            .sidebar-overlay {
+                display: none;
+                position: fixed;
+                top: 0; left: 0; right: 0; bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 90;
+            }
+            .sidebar-overlay.active { display: block; }
+
+            .dashboard-container { padding: 15px; }
+            .top-nav h1 { font-size: 1.1rem; }
+            .system-status span { display: none; } /* Hide text on very small screens */
+        }
+
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+        @keyframes pulse-red { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.3); } 70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+    </style>
+</head>
+<body>
+    <div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2>Rector Dashboard</h2>
+            <p>Smart Water Management</p>
+        </div>
+        <div class="menu-title">Hostel Blocks</div>
+        <button class="hostel-btn active" onclick="selectHostel('Boys Hostel A')">Boys Hostel A</button>
+        <button class="hostel-btn" onclick="selectHostel('Boys Hostel B')">Boys Hostel B</button>
+        <button class="hostel-btn" onclick="selectHostel('Girls Hostel')">Girls Hostel</button>
+    </div>
+
+    <div class="main-content">
+        <div class="top-nav">
+            <div class="nav-left">
+                <div class="menu-toggle" onclick="toggleSidebar()">
+                    <span></span><span></span><span></span>
+                </div>
+                <h1 id="current-hostel-title">Boys Hostel A</h1>
+            </div>
+            <div class="system-status">
+                <div class="pulse-dot"></div> <span>Live System Active</span>
+            </div>
+        </div>
+        <div class="dashboard-container">
+            <div class="dashboard-grid" id="room-grid"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://water-waste-detection.onrender.com/api/data/latest';
+
+        const hostelData = {
+            "Boys Hostel A": ["101", "102", "205", "311", "312", "405"],
+            "Boys Hostel B": ["104", "105", "201", "202", "305"],
+            "Girls Hostel": ["101", "102", "204", "205"]
+        };
+
+        let currentHostel = "Boys Hostel A";
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('overlay').classList.toggle('active');
+        }
+
+        function selectHostel(hostelName) {
+            currentHostel = hostelName;
+            document.getElementById('current-hostel-title').innerText = hostelName;
+            
+            document.querySelectorAll('.hostel-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if(btn.innerText === hostelName) btn.classList.add('active');
+            });
+
+            // Close sidebar on mobile after selection
+            if(window.innerWidth <= 768) toggleSidebar();
+            
+            renderGrid();
+        }
+
+        function renderGrid() {
+            const grid = document.getElementById('room-grid');
+            grid.innerHTML = ''; 
+
+            hostelData[currentHostel].forEach(room => {
+                const isReal = (room === "311");
+                const liveTag = isReal ? `<div class="live-tag">ESP32 LIVE</div>` : ``;
+
+                const cardHTML = `
+                    <div class="room-card" id="card-${room}">
+                        ${liveTag}
+                        <div class="room-header">
+                            <h2>Room ${room}</h2>
+                            <span class="status-badge" id="status-${room}">NORMAL</span>
+                        </div>
+                        <div class="data-row daily-usage">
+                            <span>Today:</span>
+                            <span class="data-value"><span id="daily-${room}">0.00</span> L</span>
+                        </div>
+                        <div class="data-row weekly-usage">
+                            <span>Past 7 Days:</span>
+                            <span class="data-value"><span id="weekly-${room}">0.00</span> L</span>
+                        </div>
+                        <div class="data-row all-time-usage">
+                            <span>All-Time Total:</span>
+                            <span class="data-value"><span id="total-${room}">0.00</span> L</span>
+                        </div>
+                        <div class="timestamp">
+                            Updated: <span id="time-${room}">Just now</span>
+                        </div>
+                    </div>
+                `;
+                grid.innerHTML += cardHTML;
+            });
+            updateAllData();
+        }
+
+        async function updateAllData() {
+            const timeNow = new Date().toLocaleTimeString();
+            hostelData[currentHostel].forEach(room => {
+                if (room !== "311") {
+                    const timeEl = document.getElementById(`time-${room}`);
+                    if(timeEl) timeEl.innerText = timeNow;
+                }
+            });
+
+            if (hostelData[currentHostel].includes("311")) {
+                try {
+                    const response = await fetch(API_URL);
+                    if(response.ok) {
+                        const data = await response.json();
+                        const realTime = new Date(data.timestamp).toLocaleTimeString();
+                        updateCardUI("311", data.dailyConsumption, data.weeklyConsumption, data.total_Liters, realTime);
+                    }
+                } catch (error) {
+                    const time311 = document.getElementById('time-311');
+                    if(time311) time311.innerText = "Server Offline";
+                }
+            }
+        }
+
+        function updateCardUI(room, dailyTotal, weeklyTotal, allTimeTotal, timeString) {
+            const card = document.getElementById(`card-${room}`);
+            if (!card) return;
+
+            document.getElementById(`daily-${room}`).innerText = dailyTotal.toFixed(2);
+            document.getElementById(`weekly-${room}`).innerText = weeklyTotal.toFixed(2);
+            document.getElementById(`total-${room}`).innerText = allTimeTotal.toFixed(2);
+            document.getElementById(`time-${room}`).innerText = timeString;
+
+            const statusBadge = document.getElementById(`status-${room}`);
+            if (dailyTotal >= 2.0) {
+                card.className = "room-card alert";
+                statusBadge.innerText = 'LIMIT EXCEEDED';
+            } else if (dailyTotal >= 1.5) {
+                card.className = "room-card warning";
+                statusBadge.innerText = 'WARNING';
+            } else {
+                card.className = "room-card";
+                statusBadge.innerText = 'NORMAL';
+            }
+        }
+
+        renderGrid();
+        setInterval(updateAllData, 3000); 
+    </script>
+</body>
+</html>
